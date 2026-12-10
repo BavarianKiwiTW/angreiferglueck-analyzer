@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><meta name="description" content="Angreiferglück-Auswertung für Die Stämme, Welt de258.">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Angreiferglück Analyzer · Die Stämme</title>
 <style>
 :root{color-scheme:dark;--bg:#101820;--panel:#192630;--line:#30424e;--muted:#9db0bc;--gold:#d6a64b;--green:#65c18c}
@@ -18,23 +20,19 @@ button.secondary{background:#304451;color:#eef4f7}button:disabled{opacity:.55;cu
 table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
 .status{padding:10px 12px;border-radius:10px;background:#10232b;color:#b9d5e3;margin-top:12px;white-space:pre-wrap}.warn{background:#352a17;color:#f1d49a}.ok{background:#163126;color:#b9edce}
 .small{font-size:12px}.tag{border:1px solid #536574;border-radius:99px;padding:5px 10px;color:#cbd8df;font-size:12px}
-@media(max-width:600px){.panel{padding:15px}}
+.install{display:none}.install.visible{display:inline-block}
+@media(max-width:600px){.panel{padding:15px}main{margin:20px auto;padding:0 12px}}
 </style></head>
 <body><main>
-<div class="head"><div><h1>Angreiferglück Analyzer</h1><div class="sub">Die Stämme · Welt de258 · Sammelauswertung bis 1.000 Berichte</div></div><span class="tag">GitHub Pages + Cloudflare Worker</span></div>
+<div class="head"><div><h1>Angreiferglück Analyzer</h1><div class="sub">Die Stämme · Welt de258 · Sammelauswertung bis 1.000 Berichte</div></div><div class="actions" style="margin:0"><span class="tag">Installierbare Web-App</span><button id="install" class="secondary install">App installieren</button></div></div>
 <section class="panel">
 <h2>1 · Berichte importieren</h2>
-<label for="api">Backend-URL (Cloudflare Worker)</label>
-<input id="api" placeholder="https://DEIN-WORKER.DEIN-ACCOUNT.workers.dev">
-<div class="hint">Nach dem Deployment einmalig hier eintragen. Das Tool ruft ausschließlich öffentliche Berichte der Welt de258 ab.</div>
+<div class="hint">Verbindung zum Analyse-Backend ist fest eingerichtet. Es werden ausschließlich öffentliche Berichte der Welt de258 abgerufen.</div>
 <label for="codes" style="margin-top:14px">Sammelbericht / öffentliche Berichtslinks</label>
-<textarea id="codes" placeholder="Weitergeleitete Berichte:
-- [report]1ef8a7ceeb32ed08eb9d57d468ab3e35[/report]
-oder öffentliche Links:
-https://de258.die-staemme.de/public_report/0123456789abcdef0123456789abcdef"></textarea>
+<textarea id="codes" placeholder="Weitergeleitete Berichte:\n- [report]1ef8a7ceeb32ed08eb9d57d468ab3e35[/report]\noder öffentliche Links:\nhttps://de258.die-staemme.de/public_report/0123456789abcdef0123456789abcdef"></textarea>
 <div class="hint">Einfügen kannst du [report]…[/report]-Codes oder vollständige /public_report/…-Links. Doppelte IDs werden entfernt. 1.000 Berichte werden in kleinen Paketen abgerufen.</div>
 <div class="actions"><button id="run">Berichte analysieren</button><button class="secondary" id="clear">Leeren</button><button class="secondary" id="demo">Beispieldaten laden</button></div>
-<div id="status" class="status">Bereit. Backend-URL eintragen und Berichte einfügen.</div>
+<div id="status" class="status">Bereit. Berichte einfügen und Analyse starten.</div>
 <div id="progress" class="hint"></div>
 </section>
 <section class="panel">
@@ -52,9 +50,10 @@ https://de258.die-staemme.de/public_report/0123456789abcdef0123456789abcdef"></t
 <div class="actions"><button class="secondary" id="csv">Aggregierte Auswertung als CSV</button></div>
 </section>
 <section class="panel"><h2>3 · Importprotokoll</h2><div id="log" class="muted small">Noch keine Daten.</div></section>
-<p class="muted small">Datenschutz: Es werden keine Spiel-Logins oder Passwörter abgefragt. Die Auswertung bleibt im Browser. Das Backend lädt nur die übermittelten öffentlichen Berichte. Bitte beachte, dass Abruflimits des Spielservers gelten können.</p>
+<p class="muted small">Datenschutz: Es werden keine Spiel-Logins oder Passwörter abgefragt. Die Auswertung bleibt im Browser. Das Backend lädt nur die übermittelten öffentlichen Berichte. Bitte beachte, dass Abruflimits des Spielservers gelten können. Die App-Oberfläche kann zwischengespeichert werden; für die Analyse ist eine Internetverbindung erforderlich.</p>
 </main>
 <script>
+const API='https://angreiferglueck-analyzer.andy-berger93.workers.dev';
 const $=id=>document.getElementById(id);let records=[];
 const fmt=n=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+' %';
 function idsFrom(s){
@@ -72,15 +71,14 @@ function render(){
  showGroup('byDate','date','Datum');showGroup('byAttacker','attacker','Angreifer');showGroup('byDefender','defender','Verteidiger');
  $('log').innerHTML=records.length?'<table><thead><tr><th>ID</th><th>Status</th><th>Details</th></tr></thead><tbody>'+records.map(r=>`<tr><td>${esc(r.id)}</td><td>${r.error?'<span style="color:#f1c77c">Fehler</span>':'<span style="color:#9fe0b8">OK</span>'}</td><td>${r.error?esc(r.error):esc(r.attacker+' → '+r.defender+' · '+r.date+' · '+fmt(r.luck))}</td></tr>`).join('')+'</tbody></table>':'Noch keine Daten.';
 }
-async function requestBatch(api,batch){
- const res=await fetch(api.replace(/\/$/,'')+'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:batch})});
+async function requestBatch(batch){
+ const res=await fetch(API+'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:batch})});
  const body=await res.json().catch(()=>({error:'Backend lieferte keine gültige JSON-Antwort.'}));
  if(!res.ok)throw new Error(body.error||`Backend-Fehler ${res.status}`);
  return body.reports||[];
 }
 $('run').onclick=async()=>{
- const api=$('api').value.trim(),ids=idsFrom($('codes').value);
- if(!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(api)){ $('status').textContent='Bitte eine gültige https://…workers.dev-URL eintragen.';$('status').className='status warn';return}
+ const ids=idsFrom($('codes').value);
  if(!ids.length){$('status').textContent='Keine Berichtscodes erkannt.';$('status').className='status warn';return}
  if(ids.length>1000){$('status').textContent=`Es wurden ${ids.length} IDs erkannt. Maximal 1.000 pro Durchlauf.`;$('status').className='status warn';return}
  $('run').disabled=true;records=[];$('count').textContent=ids.length;$('status').textContent='Import läuft …';$('status').className='status';render();
@@ -88,7 +86,7 @@ $('run').onclick=async()=>{
   const batchSize=20;
   for(let i=0;i<ids.length;i+=batchSize){
    const batch=ids.slice(i,i+batchSize);$('progress').textContent=`Abruf ${Math.min(i+batch.length,ids.length)} / ${ids.length}`;
-   const got=await requestBatch(api,batch);records.push(...got);render();
+   const got=await requestBatch(batch);records.push(...got);render();
    if(i+batchSize<ids.length)await new Promise(r=>setTimeout(r,350));
   }
   const ok=records.filter(r=>Number.isFinite(r.luck)).length;
@@ -98,7 +96,7 @@ $('run').onclick=async()=>{
  $('run').disabled=false;
 };
 $('clear').onclick=()=>{$('codes').value='';records=[];render();$('progress').textContent='';$('status').textContent='Eingabe geleert.';$('status').className='status'};
-$('demo').onclick=()=>{$('codes').value='[report]da05a8b2390efaea23a197f0752f489b[/report]\nhttps://de258.die-staemme.de/public_report/43c27c1a1bcf6a36eac9b58e05dd4cce';$('status').textContent='Beispiel eingefügt. Hinweis: Der Tag-Code und die öffentliche URL sind unterschiedliche IDs; beide werden getrennt getestet.';$('status').className='status'};
+$('demo').onclick=()=>{$('codes').value='[report]da05a8b2390efaea23a197f0752f489b[/report]\nhttps://de258.die-staemme.de/public_report/43c27c1a1bcf6a36eac9b58e05dd4cce';$('status').textContent='Beispieldaten eingefügt. Beide IDs werden getrennt getestet.';$('status').className='status'};
 $('csv').onclick=()=>{
  const valid=records.filter(r=>Number.isFinite(r.luck));if(!valid.length){$('status').textContent='Keine Daten zum Export.';return}
  const out=[['Auswertung','Gruppe','Anzahl','Durchschnitt Angreiferglück (%)']];
@@ -107,5 +105,9 @@ $('csv').onclick=()=>{
  const csv=out.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='angreiferglueck-auswertung.csv';a.click();URL.revokeObjectURL(a.href);
 };
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').classList.add('visible')});
+$('install').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('install').classList.remove('visible')});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('Service Worker konnte nicht registriert werden:',err)))}
 render();
 </script></body></html>
