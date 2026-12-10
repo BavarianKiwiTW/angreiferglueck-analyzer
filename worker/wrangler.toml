@@ -4,4 +4,4 @@ main = "index.js"
 compatibility_date = "2026-12-10"
 
 [vars]
-ALLOWED_ORIGIN = "*"
+ALLOWED_ORIGIN = "https://bavariankiwitw.github.io"
