@@ -53,9 +53,9 @@ export default {
         const luckMatch = text.match(/Angreiferglück\s*:?\s*([+-]?\d+(?:[.,]\d+)?)\s*%/i);
         if (!luckMatch) return null;
 
-        const attacker = text.match(/Angreifer\s*:?\s*(.*?)\s+(?:Herkunft|Dorf)\s*:/i);
-        const defender = text.match(/Verteidiger\s*:?\s*(.*?)\s+(?:Ziel|Dorf)\s*:/i);
-        const date = text.match(/\b(\d{1,2}\.\d{1,2}\.\d{4})\b/);
+        const attacker = text.match(/\bAngreifer\s*:?\s*(.*?)\s+(?:Herkunft|Dorf)\s*:/i);
+const defender = text.match(/\bVerteidiger\s*:?\s*(.*?)\s+(?:Ziel|Dorf)\s*:/i);
+const date = text.match(/\b(\d{1,2}\.\d{1,2}\.\d{2,4})\b/);
 
         return {
           id,
