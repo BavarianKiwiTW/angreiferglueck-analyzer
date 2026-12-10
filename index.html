@@ -76,7 +76,7 @@ async function requestBatch(api,batch){
  const res=await fetch(api.replace(/\/$/,'')+'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:batch})});
  const body=await res.json().catch(()=>({error:'Backend lieferte keine gültige JSON-Antwort.'}));
  if(!res.ok)throw new Error(body.error||`Backend-Fehler ${res.status}`);
- return body.results||[];
+ return body.reports||[];
 }
 $('run').onclick=async()=>{
  const api=$('api').value.trim(),ids=idsFrom($('codes').value);
